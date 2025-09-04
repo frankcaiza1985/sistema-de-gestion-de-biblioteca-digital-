@@ -1,0 +1,199 @@
+import java.util.*;
+
+// ===================== CLASE LIBRO =====================
+class Libro {
+    private final String isbn;
+    private final String titulo;
+    private final String autor;
+    private final String categoria;
+
+    public Libro(String isbn, String titulo, String autor, String categoria) {
+        if (isbn == null || isbn.isEmpty() ||
+            titulo == null || titulo.isEmpty() ||
+            autor == null || autor.isEmpty() ||
+            categoria == null || categoria.isEmpty()) {
+            throw new IllegalArgumentException("Los campos de Libro no pueden ser nulos o vacíos");
+        }
+        this.isbn = isbn;
+        this.titulo = titulo;
+        this.autor = autor;
+        this.categoria = categoria;
+    }
+
+    public String getIsbn() { return isbn; }
+    public String getTitulo() { return titulo; }
+    public String getAutor() { return autor; }
+    public String getCategoria() { return categoria; }
+
+    @Override
+    public String toString() {
+        return String.format("[%s] %s - %s (%s)", isbn, titulo, autor, categoria);
+    }
+}
+
+// ===================== CLASE USUARIO =====================
+class Usuario {
+    private String id;
+    private String nombre;
+    private List<String> isbnsPrestados;
+
+    public Usuario(String id, String nombre) {
+        if (id == null || id.isEmpty() ||
+            nombre == null || nombre.isEmpty()) {
+            throw new IllegalArgumentException("Los campos de Usuario no pueden ser nulos o vacíos");
+        }
+        this.id = id;
+        this.nombre = nombre;
+        this.isbnsPrestados = new ArrayList<>();
+    }
+
+    public String getId() { return id; }
+    public String getNombre() { return nombre; }
+    public List<String> getIsbnsPrestados() { return isbnsPrestados; }
+
+    @Override
+    public String toString() {
+        return String.format("Usuario[%s] %s", id, nombre);
+    }
+}
+
+// ===================== CLASE BIBLIOTECA =====================
+class Biblioteca {
+    private Map<String, Libro> catalogoPorIsbn;
+    private Map<String, Usuario> usuariosPorId;
+    private Set<String> isbnsPrestados;
+
+    public Biblioteca() {
+        catalogoPorIsbn = new HashMap<>();
+        usuariosPorId = new HashMap<>();
+        isbnsPrestados = new HashSet<>();
+    }
+
+    // ---- GESTIÓN DE LIBROS ----
+    public void anadirLibro(Libro libro) {
+        catalogoPorIsbn.put(libro.getIsbn(), libro);
+    }
+
+    public void quitarLibro(String isbn) {
+        if (!isbnsPrestados.contains(isbn)) {
+            catalogoPorIsbn.remove(isbn);
+        } else {
+            System.out.println("No se puede eliminar un libro que está prestado.");
+        }
+    }
+
+    // ---- GESTIÓN DE USUARIOS ----
+    public void registrarUsuario(Usuario u) {
+        usuariosPorId.put(u.getId(), u);
+    }
+
+    public void darBajaUsuario(String id) {
+        Usuario u = usuariosPorId.get(id);
+        if (u != null && u.getIsbnsPrestados().isEmpty()) {
+            usuariosPorId.remove(id);
+        } else {
+            System.out.println("No se puede dar de baja un usuario con libros prestados.");
+        }
+    }
+
+    // ---- PRÉSTAMOS ----
+    public void prestarLibro(String idUsuario, String isbn) {
+        Usuario u = usuariosPorId.get(idUsuario);
+        Libro l = catalogoPorIsbn.get(isbn);
+
+        if (u == null || l == null) {
+            System.out.println("Usuario o libro no existe.");
+            return;
+        }
+        if (isbnsPrestados.contains(isbn)) {
+            System.out.println("El libro ya está prestado.");
+            return;
+        }
+
+        u.getIsbnsPrestados().add(isbn);
+        isbnsPrestados.add(isbn);
+    }
+
+    public void devolverLibro(String idUsuario, String isbn) {
+        Usuario u = usuariosPorId.get(idUsuario);
+        if (u != null && u.getIsbnsPrestados().remove(isbn)) {
+            isbnsPrestados.remove(isbn);
+        } else {
+            System.out.println("No se pudo devolver el libro.");
+        }
+    }
+
+    // ---- BÚSQUEDAS ----
+    public List<Libro> buscarPorTitulo(String texto) {
+        List<Libro> resultados = new ArrayList<>();
+        for (Libro l : catalogoPorIsbn.values()) {
+            if (l.getTitulo().toLowerCase().contains(texto.toLowerCase())) {
+                resultados.add(l);
+            }
+        }
+        return resultados;
+    }
+
+    public List<Libro> buscarPorAutor(String texto) {
+        List<Libro> resultados = new ArrayList<>();
+        for (Libro l : catalogoPorIsbn.values()) {
+            if (l.getAutor().toLowerCase().contains(texto.toLowerCase())) {
+                resultados.add(l);
+            }
+        }
+        return resultados;
+    }
+
+    public List<Libro> buscarPorCategoria(String texto) {
+        List<Libro> resultados = new ArrayList<>();
+        for (Libro l : catalogoPorIsbn.values()) {
+            if (l.getCategoria().toLowerCase().contains(texto.toLowerCase())) {
+                resultados.add(l);
+            }
+        }
+        return resultados;
+    }
+
+    // ---- LISTAR PRESTADOS ----
+    public List<Libro> listarPrestados(String idUsuario) {
+        Usuario u = usuariosPorId.get(idUsuario);
+        List<Libro> prestados = new ArrayList<>();
+        if (u != null) {
+            for (String isbn : u.getIsbnsPrestados()) {
+                prestados.add(catalogoPorIsbn.get(isbn));
+            }
+        }
+        return prestados;
+    }
+}
+
+// ===================== CLASE MAIN (PRUEBA) =====================
+public class Main {
+    public static void main(String[] args) {
+        Biblioteca biblioteca = new Biblioteca();
+
+        // Registrar usuarios
+        biblioteca.registrarUsuario(new Usuario("U1", "Ana"));
+        biblioteca.registrarUsuario(new Usuario("U2", "Luis"));
+
+        // Añadir libros
+        biblioteca.anadirLibro(new Libro("ISBN-001", "Clean Code", "Robert C. Martin", "Software"));
+        biblioteca.anadirLibro(new Libro("ISBN-002", "Effective Java", "Joshua Bloch", "Java"));
+
+        // Prestar libros
+        biblioteca.prestarLibro("U1", "ISBN-001");
+        biblioteca.prestarLibro("U2", "ISBN-002");
+
+        // Listar libros prestados
+        System.out.println("Libros prestados a U1: " + biblioteca.listarPrestados("U1"));
+
+        // Devolver un libro
+        biblioteca.devolverLibro("U1", "ISBN-001");
+
+        // Buscar por autor
+        System.out.println("Libros de Bloch: " + biblioteca.buscarPorAutor("Bloch"));
+
+        // Buscar por categoría
+        System.out.println("Libros de Software: " + biblioteca.buscarPorCategoria("Software"));
+    }
+}
